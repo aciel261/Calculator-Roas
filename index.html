@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Target ROAS Ideal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font for better readability */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .main-card {
+            max-width: 1000px;
+            width: 100%;
+            background-color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 5px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .input-group {
+            background-color: #f9fafb;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+            /* Tambahkan min-height agar card sejajar meskipun labelnya 2 baris */
+            min-height: 150px; 
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .input-label {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+            display: block;
+            /* Perubahan utama: Mengurangi ukuran font */
+            font-size: 0.875rem; /* text-sm */
+        }
+        .input-cell {
+            background-color: #fff;
+            border: 1px solid #d1d5db;
+            padding: 0.5rem 0.75rem;
+            text-align: right;
+            transition: all 0.15s;
+            border-radius: 0.375rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            /* Memperbaiki tinggi input agar seragam */
+            height: 48px; 
+        }
+        .input-cell:focus {
+            border-color: #059669; /* Emerald 600 */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+        }
+        .calculated-cell {
+            background-color: #f3f4f6;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .header-cell {
+            background-color: #fef3c7; /* Light yellow for header */
+            font-weight: 700;
+            text-align: left;
+            color: #92400e; /* Brownish text for contrast */
+        }
+        .key-metric-badge {
+            display: inline-block;
+            padding: 0.5rem 0.75rem;
+            border-radius: 9999px; /* Fully rounded */
+            font-weight: 800;
+            font-size: 1.25rem;
+            text-align: center;
+            width: 100%;
+        }
+        .roas-bep-style {
+            background-color: #fecaca; /* Light red */
+            color: #b91c1c; /* Dark red */
+        }
+        .target-roas-style {
+            background-color: #a7f3d0; /* Light green/mint */
+            color: #059669; /* Dark emerald */
+        }
+        .profit-cell {
+            background-color: #d1fae5; /* Lighter green for profit row */
+            font-weight: 700;
+            color: #065f46;
+        }
+        .status-select {
+            background-color: #f3f4f6;
+            border: 1px solid #d1d5db;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            width: 100%;
+        }
+        
+        /* Style for Gemini Section */
+        #geminiSection {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: #f9fafb;
+            border-radius: 0.75rem;
+            border: 1px solid #e5e7eb;
+        }
+        #geminiButton {
+            background-color: #059669; /* primary */
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        #geminiButton:hover {
+            background-color: #047857;
+        }
+        #geminiButton:disabled {
+            background-color: #d1d5db;
+            cursor: not-allowed;
+        }
+        #geminiLoading {
+            display: none; /* Hidden by default */
+            text-align: center;
+            color: #4b5563;
+            margin-top: 1rem;
+        }
+        #geminiResponse {
+            margin-top: 1.5rem;
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            color: #374151;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            min-height: 50px;
+        }
+        #geminiResponse ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+            padding-left: 0.5rem;
+        }
+        #geminiResponse li {
+            margin-bottom: 0.25rem;
+        }
+        #geminiResponse strong {
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        /* LOCK SCREEN STYLES */
+        #authOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s ease;
+        }
+        .auth-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            max-width: 400px;
+            width: 90%;
+            border: 1px solid #e5e7eb;
+            text-align: center;
+        }
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#059669', // Emerald
+                    }
+                }
+            }
+        }
+
+        const TARGET_ACOS_PERCENT = 0.0943; // 9.43%
+
+        // Helper function for Rupiah formatting
+        const formatter = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        // Helper function for Percentage formatting
+        const percentFormatter = new Intl.NumberFormat('id-ID', {
+            style: 'percent',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        function formatRupiah(number) {
+            return formatter.format(Math.round(number)).replace('IDR', 'Rp');
+        }
+
+        function updateContent(id, content) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = content;
+            } else {
+                console.error(`Element not found: ${id}`);
+            }
+        }
+
+        function resetCalculations() {
+            // Reset semua tampilan hasil ke 0 atau format default
+            const zeroRp = formatRupiah(0);
+            const zeroPercent = percentFormatter.format(0);
+
+            updateContent('hargaFinal', zeroRp);
+            updateContent('untungKotor', zeroRp);
+            updateContent('marginProfit', zeroPercent);
+            updateContent('biayaAdminRp', zeroRp);
+            updateContent('biayaOngkirRp', zeroRp);
+            updateContent('biayaPromoRp', zeroRp);
+            updateContent('biayaPemrosesanRp', zeroRp);
+            updateContent('biayaAfiliasiRp', zeroRp); 
+            updateContent('totalBiayaNonIklan', zeroRp);
+            
+            updateContent('roasBEPDisplay', '0.00');
+            updateContent('targetRoasIdealDisplay', (1 / TARGET_ACOS_PERCENT).toFixed(2));
+            updateContent('acosTargetRp', zeroRp);
+            
+            updateContent('potensiKeuntungan', zeroRp);
+            updateContent('persentaseKeuntungan', zeroPercent);
+            updateContent('diskonPercentageDisplay', '0.00%'); 
+            updateContent('diskonCatatan', 'Pilih tipe diskon');
+        }
+
+        function calculateROAS() {
+            // Get inputs and parse them as numbers, defaulting to 0 if invalid
+            const hpp = parseInt(document.getElementById('hpp').value) || 0;
+            const hargaJual = parseInt(document.getElementById('hargaJual').value) || 0;
+            
+            // Discount Inputs
+            const diskonType = document.getElementById('diskonType').value;
+            const diskonValue = parseFloat(document.getElementById('diskonValue').value) || 0;
+
+            // Flexible Cost Inputs (Percent)
+            const adminPercentInput = parseFloat(document.getElementById('adminPercentInput').value) || 0;
+            const ongkirPercentInput = parseFloat(document.getElementById('ongkirPercentInput').value) || 0;
+            const promoPercentInput = parseFloat(document.getElementById('promoPercentInput').value) || 0;
+            const afiliasiPercentInput = parseFloat(document.getElementById('afiliasiPercentInput').value) || 0;
+
+            // Flexible Cost Status
+            const adminStatus = document.getElementById('adminStatus').value;
+            const ongkirStatus = document.getElementById('ongkirStatus').value;
+            const promoStatus = document.getElementById('promoStatus').value;
+
+            // Flexible Nominal Cost Input
+            const pemrosesanRpInput = parseInt(document.getElementById('pemrosesanRpInput').value) || 0;
+
+            let diskonRp = 0;
+            let diskonPercentActual = 0;
+            
+            // Guards to prevent division by zero or invalid inputs
+            if (hargaJual <= 0 || hpp < 0 || diskonValue < 0) {
+                resetCalculations();
+                return;
+            }
+
+            // --- 1. LOGIKA DISKON: Hitung diskon dalam Rupiah dan Persentase ---
+            if (diskonType === 'PERCENT') {
+                const inputPercentage = diskonValue / 100;
+                diskonRp = hargaJual * inputPercentage;
+                diskonPercentActual = inputPercentage;
+                updateContent('diskonCatatan', 'Diskon Tambahan (Dalam Persen)');
+
+            } else if (diskonType === 'NOMINAL') {
+                diskonRp = diskonValue;
+                diskonPercentActual = hargaJual > 0 ? diskonRp / hargaJual : 0;
+                updateContent('diskonCatatan', 'Diskon Tambahan (Dalam Rupiah)');
+            }
+            
+            // Pastikan diskon tidak melebihi harga jual (diskon maksimal 100%)
+            if (diskonRp > hargaJual) {
+                diskonRp = hargaJual;
+                diskonPercentActual = 1.0;
+            }
+            
+            // Update display diskon
+            updateContent('diskonPercentageDisplay', percentFormatter.format(diskonPercentActual));
+
+            // --- 2. PERHITUNGAN HARGA FINAL ---
+            const hargaFinal = hargaJual - diskonRp;
+            updateContent('hargaFinal', formatRupiah(hargaFinal));
+
+            // --- 3. PERHITUNGAN UNTUNG KOTOR (GROSS PROFIT) ---
+            const untungKotor = hargaFinal - hpp;
+            updateContent('untungKotor', formatRupiah(untungKotor));
+            
+            // Baris Margin Profit
+            updateContent('marginProfit', hargaFinal > 0 ? percentFormatter.format(untungKotor / hargaFinal) : percentFormatter.format(0));
+
+
+            // --- 4. PERHITUNGAN BIAYA NON-IKLAN (Dengan Status ON/OFF) ---
+            
+            // Biaya Administrasi
+            const adminActive = adminStatus === 'ON';
+            const biayaAdmin = adminActive ? hargaFinal * (adminPercentInput / 100) : 0;
+            updateContent('biayaAdminRp', formatRupiah(biayaAdmin));
+            
+            // Biaya Gratis Ongkir (Permintaan pengguna)
+            const ongkirActive = ongkirStatus === 'ON';
+            const biayaOngkir = ongkirActive ? hargaFinal * (ongkirPercentInput / 100) : 0;
+            updateContent('biayaOngkirRp', formatRupiah(biayaOngkir));
+
+            // Biaya Promo Ekstra
+            const promoActive = promoStatus === 'ON';
+            const biayaPromo = promoActive ? hargaFinal * (promoPercentInput / 100) : 0;
+            updateContent('biayaPromoRp', formatRupiah(biayaPromo));
+            
+            // Biaya Afiliasi (Selalu ON, tapi persentase fleksibel)
+            const biayaAfiliasi = hargaFinal * (afiliasiPercentInput / 100);
+            updateContent('biayaAfiliasiRp', formatRupiah(biayaAfiliasi));
+
+            // Biaya Pemrosesan (Nominal Fleksibel)
+            const biayaPemrosesan = pemrosesanRpInput;
+            updateContent('biayaPemrosesanRp', formatRupiah(biayaPemrosesan));
+
+            // Total Biaya Non-Iklan
+            const totalBiayaNonIklan = biayaAdmin + biayaOngkir + biayaPromo + biayaAfiliasi + biayaPemrosesan;
+
+            // --- 5. PROFIT KOTOR (KEUNTUNGAN SEBELUM IKLAN) ---
+            const profitKotor = untungKotor - totalBiayaNonIklan;
+
+            // --- 6. PERHITUNGAN ROAS & ACOS ---
+            
+            // ACOS BEP = Profit Kotor (untuk Iklan) / Harga Final
+            // Handle NaN/Infinity if hargaFinal is 0
+            const acosBEP = hargaFinal > 0 ? profitKotor / hargaFinal : 0;
+            const roasBEP = (acosBEP > 0) ? 1 / acosBEP : 0; 
+            
+            // Target ROAS Ideal = 1 / Target ACOS % (fixed)
+            const targetRoasIdeal = 1 / TARGET_ACOS_PERCENT;
+
+            // Target ACOS (Rp)
+            const acosTargetRp = hargaFinal * TARGET_ACOS_PERCENT;
+
+            // --- 7. POTENSI KEUNTUNGAN AKHIR ---
+            const profitBersihIdeal = profitKotor - acosTargetRp;
+            const persentaseProfitBersih = hargaFinal > 0 ? profitBersihIdeal / hargaFinal : 0;
+
+
+            // --- UPDATE HASIL KE TABLE ---
+            
+            // Baris Biaya Non-Iklan (Total)
+            updateContent('totalBiayaNonIklan', formatRupiah(totalBiayaNonIklan));
+            
+            // Baris Budget Iklan (ACOS Target)
+            updateContent('targetAcosPercent', percentFormatter.format(TARGET_ACOS_PERCENT));
+            updateContent('acosTargetRp', formatRupiah(acosTargetRp));
+
+            // KEY METRICS
+            updateContent('roasBEPDisplay', roasBEP.toFixed(2));
+            updateContent('targetRoasIdealDisplay', targetRoasIdeal.toFixed(2));
+            
+            // Potensi Keuntungan
+            updateContent('potensiKeuntungan', formatRupiah(profitBersihIdeal));
+            updateContent('persentaseKeuntungan', percentFormatter.format(persentaseProfitBersih));
+        }
+
+        // --- Gemini API Integration ---
+        const apiKey = ""; // Kunci API akan disediakan oleh lingkungan secara otomatis
+
+        /**
+         * Melakukan fetch ke API dengan exponential backoff retry.
+         * @param {string} apiUrl URL API.
+         * @param {object} payload Body permintaan.
+         * @param {number} retries Jumlah percobaan ulang.
+         * @param {number} delay Waktu tunda awal.
+         * @returns {Promise<object|null>} Hasil JSON atau null jika gagal.
+         */
+        async function fetchWithBackoff(apiUrl, payload, retries = 5, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        return await response.json();
+                    } else if (response.status === 429 || response.status >= 500) {
+                        // Throttling atau server error, tunggu dan coba lagi
+                        await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                    } else {
+                        // Error dari sisi klien (misal: 400), jangan coba lagi
+                        console.error("API request failed:", response.status, await response.text());
+                        return null;
+                    }
+                } catch (error) {
+                    // Error jaringan, tunggu dan coba lagi
+                    console.error("Network error:", error);
+                    if (i < retries - 1) {
+                        await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                    } else {
+                        console.error("API call failed after all retries due to network error.");
+                        return null;
+                    }
+                }
+            }
+            console.error("API call failed after all retries.");
+            return null; // Gagal setelah semua percobaan
+        }
+
+        function formatGeminiResponse(text) {
+            let html = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+                .replace(/^\* (.*$)/gm, '<li>$1</li>'); // Bullets
+            
+            html = html.replace(/(\<li>.*?\<\/li\>)/gs, '<ul>$1</ul>');
+            return html.replace(/\n/g, '<br>'); // Newlines
+        }
+
+        async function getGeminiAnalysis() {
+            const geminiButton = document.getElementById('geminiButton');
+            const geminiLoading = document.getElementById('geminiLoading');
+            const geminiResponseDiv = document.getElementById('geminiResponse');
+
+            geminiButton.disabled = true;
+            geminiLoading.style.display = 'block';
+            geminiResponseDiv.innerHTML = '';
+
+            // 1. Mengumpulkan data dari kalkulator
+            const hpp = document.getElementById('hpp').value || 0;
+            const hargaFinal = document.getElementById('hargaFinal').textContent;
+            const totalBiayaNonIklan = document.getElementById('totalBiayaNonIklan').textContent;
+            const potensiKeuntungan = document.getElementById('potensiKeuntungan').textContent;
+            const persentaseKeuntungan = document.getElementById('persentaseKeuntungan').textContent;
+            const roasBEP = document.getElementById('roasBEPDisplay').textContent;
+            const targetRoasIdeal = document.getElementById('targetRoasIdealDisplay').textContent;
+
+            // 2. Membuat prompt untuk Gemini
+            const systemPrompt = "Anda adalah seorang ahli strategi e-commerce dan periklanan digital (Digital Advertising) yang sangat berpengalaman di pasar Indonesia. Berikan analisis yang tajam, profesional, dan dapat ditindaklanjuti (actionable) dalam Bahasa Indonesia.";
+            
+            const userQuery = `
+            Berikut adalah data profitabilitas per pesanan untuk produk saya:
+            - Harga Pokok Penjualan (HPP): ${formatRupiah(hpp)}
+            - Harga Final (Setelah Diskon): ${hargaFinal}
+            - Total Biaya Operasional (Non-Iklan): ${totalBiayaNonIklan}
+            - ROAS BEP (Impas): ${roasBEP}
+            - Target ROAS Ideal (ACOS 9.43%): ${targetRoasIdeal}
+            - Potensi Keuntungan Bersih (per order): ${potensiKeuntungan} (${persentaseKeuntungan})
+
+            Berdasarkan data ini, berikan saya analisis dalam 2 bagian:
+            1.  **Analisis Profitabilitas:** Berikan 1-2 kalimat ringkasan tentang kesehatan profitabilitas produk ini (misalnya: sangat sehat, cukup baik, margin tipis, berisiko, atau rugi).
+            2.  **Rekomendasi Strategis:** Berikan 3 poin (bullet points) rekomendasi yang spesifik dan dapat ditindaklanjuti. 
+                * Jika profitabilitasnya tipis atau negatif, fokus pada cara meningkatkan margin (misal: negosiasi HPP, strategi harga, mengurangi biaya).
+                * Jika profitabilitasnya sehat, fokus pada strategi periklanan dan skala (misal: "Scale up iklan dengan target ROAS ${targetRoasIdeal}", "Lakukan A/B testing materi iklan", "Buat program bundling").
+            
+            Jaga agar jawaban tetap ringkas dan profesional.
+            `;
+
+            // 3. Memanggil Gemini API
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const result = await fetchWithBackoff(apiUrl, payload);
+
+            geminiLoading.style.display = 'none';
+            geminiButton.disabled = false;
+
+            const candidate = result?.candidates?.[0];
+            if (candidate && candidate.content?.parts?.[0]?.text) {
+                const text = candidate.content.parts[0].text;
+                geminiResponseDiv.innerHTML = formatGeminiResponse(text);
+            } else {
+                geminiResponseDiv.textContent = 'Maaf, terjadi kesalahan saat mengambil analisis. Silakan coba lagi.';
+                console.error("Error processing Gemini response:", result);
+            }
+        }
+
+
+        // --- AUTHENTICATION LOGIC ---
+        
+        // SHA-256 Hashing
+        async function sha256(message) {
+            // Hashing message as is (it will be standardized by attemptLogin)
+            const msgBuffer = new TextEncoder().encode(message); 
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            return hashHex;
+        }
+
+        // DAFTAR HASH YANG DIIZINKAN (Hanya menggunakan hash dari input yang sudah di lowercase dan trim)
+        const ALLOWED_HASHES = [
+            "7932b2e116b076a54f452848eaabd5857f61bd957fe8a218faf216f24c9885bb", // Hash dari: admin@gmail.com
+            "8a531f99c15e8f49514f7627d3b3706037e29622d1f0ffc0602f2759a2f6487e",  // Hash dari: pro-license-2025 (dalam huruf kecil)
+            "a9355447101887e59676e6a127f8a3794b150c26df5d1b7774906050b4458d92"   // Hash dari: test-key-001 (dalam huruf kecil)
+        ];
+
+
+        async function attemptLogin() {
+            const input = document.getElementById('authInput').value;
+            const errorMsg = document.getElementById('authError');
+            const button = document.getElementById('loginBtn');
+            
+            if (!input) return;
+
+            button.textContent = "Memeriksa...";
+            button.disabled = true;
+            errorMsg.classList.add('hidden');
+
+            try {
+                // Standarisasi input: hapus spasi dan ubah ke huruf kecil
+                const standardizedInput = input.trim().toLowerCase(); 
+                console.log("Input yang distandarisasi:", standardizedInput); // DEBUG LOG
+                
+                const inputHash = await sha256(standardizedInput);
+                console.log("Hash yang dihasilkan:", inputHash); // DEBUG LOG
+                
+                if (ALLOWED_HASHES.includes(inputHash)) {
+                    // Login Success: Simpan sesi otentikasi
+                    localStorage.setItem('roas_app_auth', 'true');
+                    localStorage.setItem('roas_user_id', standardizedInput); 
+                    hideAuthOverlay();
+                } else {
+                    // Login Failed
+                    errorMsg.textContent = "Kunci Lisensi atau Email tidak terdaftar.";
+                    errorMsg.classList.remove('hidden');
+                    button.textContent = "Masuk";
+                    button.disabled = false;
+                }
+            } catch (e) {
+                console.error(e);
+                errorMsg.textContent = "Terjadi kesalahan sistem.";
+                errorMsg.classList.remove('hidden');
+                button.textContent = "Masuk";
+                button.disabled = false;
+            }
+        }
+
+        function hideAuthOverlay() {
+            const overlay = document.getElementById('authOverlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.classList.add('hidden'); // Hide via class
+            }, 300);
+        }
+
+        function checkAuthSession() {
+            const isAuthenticated = localStorage.getItem('roas_app_auth');
+            if (isAuthenticated === 'true') {
+                const overlay = document.getElementById('authOverlay');
+                if(overlay) overlay.style.display = 'none'; // Instant hide if logged in
+            }
+        }
+        
+        // --- LOGOUT FUNCTION (UPDATED) ---
+        function logout() {
+            // Hapus sesi dari localStorage
+            localStorage.removeItem('roas_app_auth');
+            localStorage.removeItem('roas_user_id');
+            
+            // Muat ulang halaman (refresh) untuk menampilkan layar otentikasi
+            window.location.reload();
+        }
+
+
+        // Initialize and setup event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cek sesi login
+            checkAuthSession();
+
+            // Event Listener Login
+            const loginBtn = document.getElementById('loginBtn');
+            const authInput = document.getElementById('authInput');
+            if (loginBtn) loginBtn.addEventListener('click', attemptLogin);
+            if (authInput) authInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') attemptLogin();
+            });
+
+            // Event Listener Logout
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) logoutBtn.addEventListener('click', logout);
+
+
+            // Event Listeners Kalkulator
+            const inputs = document.querySelectorAll('.input-cell, #diskonType, #afiliasiPercentInput, #adminStatus, #ongkirStatus, #promoStatus, #adminPercentInput, #ongkirPercentInput, #promoPercentInput, #pemrosesanRpInput');
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateROAS);
+                input.addEventListener('change', calculateROAS); 
+            });
+            calculateROAS();
+            const geminiButton = document.getElementById('geminiButton');
+            if (geminiButton) geminiButton.addEventListener('click', getGeminiAnalysis);
+        });
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    
+    <!-- --- AUTHENTICATION OVERLAY --- -->
+    <div id="authOverlay">
+        <div class="auth-card">
+            <div class="mb-6 text-center">
+                <div class="mx-auto bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Akses Terkunci</h2>
+                <p class="text-gray-500 text-sm mt-2">Silakan masukkan License Key atau Email yang terdaftar untuk menggunakan alat ini.</p>
+            </div>
+            
+            <div class="mb-4">
+                <input type="text" id="authInput" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-center" placeholder="admin@gmail.com, pro-license-2025, atau test-key-001">
+                <p id="authError" class="text-red-500 text-xs mt-2 hidden font-semibold">Kunci salah.</p>
+            </div>
+
+            <button id="loginBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200">
+                Masuk
+            </button>
+            
+            
+            <div class="mt-6 pt-4 border-t border-gray-100">
+                <p class="text-xs text-gray-400">Protected by SHA-256 Verification</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-card mx-auto rounded-xl p-6 md:p-10">
+        
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-primary">Kalkulator Target ROAS Ideal</h1>
+            <button id="logoutBtn" class="text-sm text-red-600 hover:text-red-800 font-semibold flex items-center p-2 rounded-lg transition duration-150 bg-red-50 hover:bg-red-100">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Logout
+            </button>
+        </div>
+        
+        <p class="text-gray-500 mb-8 text-center text-sm">Analisis Profitabilitas dan Anggaran Iklan (ACOS) per Order.</p>
+
+        <!-- --- Bagian Input Utama (HPP, Harga Jual, Diskon) --- -->
+        <h2 class="text-xl font-bold text-gray-700 mb-4">1. Data Penjualan Dasar (Wajib Isi)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- HPP -->
+            <div class="input-group">
+                <label for="hpp" class="input-label">HARGA POKOK PENJUALAN (HPP) Rp</label>
+                <div>
+                    <input type="number" id="hpp" value="0" class="input-cell w-full text-lg" placeholder="0">
+                    <p class="text-xs text-gray-500 mt-1">Biaya produksi/harga ambil barang.</p>
+                </div>
+            </div>
+            <!-- HARGA JUAL -->
+            <div class="input-group">
+                <label for="hargaJual" class="input-label">HARGA JUAL MARKETPLACE Rp</label>
+                <div>
+                    <input type="number" id="hargaJual" value="0" class="input-cell w-full text-lg" placeholder="0">
+                    <p class="text-xs text-gray-500 mt-1">Harga yang tertera di platform.</p>
+                </div>
+            </div>
+            <!-- DISKON/VOUCHER -->
+            <div class="input-group">
+                <label class="input-label">DISKON / VOUCHER</label>
+                <div>
+                    <div class="flex space-x-2">
+                        <input type="number" id="diskonValue" value="0" min="0" class="input-cell w-2/3 text-lg" placeholder="0">
+                        <select id="diskonType" class="input-cell w-1/3 text-center text-lg p-0 h-12">
+                            <option value="PERCENT">%</option>
+                            <option value="NOMINAL">Rp</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-between text-xs mt-1">
+                        <p class="text-gray-500" id="diskonCatatan">Pilih tipe diskon</p>
+                        <p class="font-semibold text-gray-700">Diskon Aktual: <span id="diskonPercentageDisplay" class="font-extrabold text-red-600">0.00%</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- Bagian Kalkulator Utama --- -->
+        <div class="roas-table-container">
+            <table class="w-full text-sm border-collapse">
+                <thead class="bg-gray-100 border-b border-gray-300 sticky top-0">
+                    <tr class="text-gray-600 font-semibold uppercase">
+                        <th class="p-3 w-1/3 text-left">Deskripsi</th>
+                        <th class="p-3 w-1/6 text-right">Persentase (%)</th>
+                        <th class="p-3 w-1/4 text-right">Nilai (Rp)</th>
+                        <th class="p-3 w-1/6 text-left">Opsi / Status</th>
+                    </tr>
+                </thead>
+                <tbody id="resultTableBody">
+                    
+                    <!-- HASIL PERHITUNGAN DASAR -->
+                    <tr class="bg-gray-50 border-t border-gray-300">
+                        <td class="p-3 font-extrabold text-gray-800">HARGA FINAL (Setelah Diskon)</td>
+                        <td class="p-3 text-right calculated-cell bg-white" id="marginProfit">0.00%</td>
+                        <td class="p-3 text-right calculated-cell bg-white" id="hargaFinal">Rp 0</td>
+                        <td class="p-3 text-gray-500 text-xs">Margin Profit</td>
+                    </tr>
+                    <tr>
+                        <td class="p-3 font-semibold">Untung Kotor (Harga Final - HPP)</td>
+                        <td class="p-3 text-right calculated-cell bg-white text-gray-600"></td>
+                        <td class="p-3 text-right calculated-cell" id="untungKotor">Rp 0</td>
+                        <td class="p-3 text-gray-500 text-xs">Profit sebelum Biaya & Iklan</td>
+                    </tr>
+
+                    <!-- BIAYA NON-IKLAN -->
+                    <tr class="header-cell">
+                        <td colspan="4" class="p-3">2. BIAYA OPERASIONAL & NON-IKLAN</td>
+                    </tr>
+                    
+                    <!-- BIAYA ADMINISTRASI -->
+                    <tr>
+                        <td class="p-3">Biaya Administrasi</td>
+                        <td class="p-1 align-middle">
+                            <div class="flex items-center justify-end">
+                                <input type="number" id="adminPercentInput" value="8.00" min="0" step="0.01" class="input-cell w-2/3 text-sm" placeholder="8.00">
+                                <span class="ml-1 font-semibold text-gray-700">%</span>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right calculated-cell" id="biayaAdminRp">Rp 0</td>
+                        <td class="p-1 align-middle">
+                            <select id="adminStatus" class="status-select text-sm">
+                                <option value="ON">Ada (ON)</option>
+                                <option value="OFF">Non-Aktif (OFF)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <!-- GRATIS ONGKIR -->
+                    <tr>
+                        <td class="p-3 font-semibold text-gray-800">Gratis Ongkir</td>
+                        <td class="p-1 align-middle">
+                            <div class="flex items-center justify-end">
+                                <input type="number" id="ongkirPercentInput" value="4.50" min="0" step="0.01" class="input-cell w-2/3 text-sm" placeholder="4.50">
+                                <span class="ml-1 font-semibold text-gray-700">%</span>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right calculated-cell" id="biayaOngkirRp">Rp 0</td>
+                        <td class="p-1 align-middle">
+                            <select id="ongkirStatus" class="status-select text-sm">
+                                <option value="ON">Ada (ON)</option>
+                                <option value="OFF">Non-Aktif (OFF)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <!-- PROMO EKSTRA -->
+                    <tr>
+                        <td class="p-3">Promo Ekstra</td>
+                        <td class="p-1 align-middle">
+                            <div class="flex items-center justify-end">
+                                <input type="number" id="promoPercentInput" value="4.50" min="0" step="0.01" class="input-cell w-2/3 text-sm" placeholder="4.50">
+                                <span class="ml-1 font-semibold text-gray-700">%</span>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right calculated-cell" id="biayaPromoRp">Rp 0</td>
+                        <td class="p-1 align-middle">
+                            <select id="promoStatus" class="status-select text-sm">
+                                <option value="ON">Ada (ON)</option>
+                                <option value="OFF">Non-Aktif (OFF)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <!-- BIAYA PEMROSESAN -->
+                    <tr>
+                        <td class="p-3">Biaya Pemrosesan (Nominal)</td>
+                        <td class="p-1 align-middle">
+                            <input type="number" id="pemrosesanRpInput" value="1250" min="0" class="input-cell w-full text-sm" placeholder="1250">
+                        </td>
+                        <td class="p-3 text-right calculated-cell" id="biayaPemrosesanRp">Rp 0</td>
+                        <td class="p-3 text-gray-500 text-xs">Biaya per Transaksi (Rp)</td>
+                    </tr>
+                    <!-- AFILIASI -->
+                    <tr>
+                        <td class="p-3">Persentase Afiliasi</td>
+                        <td class="p-1 align-middle">
+                            <div class="flex items-center justify-end">
+                                <input type="number" id="afiliasiPercentInput" value="5.00" min="0" step="0.01" class="input-cell w-2/3 text-sm" placeholder="5.00">
+                                <span class="ml-1 font-semibold text-gray-700">%</span>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right calculated-cell" id="biayaAfiliasiRp">Rp 0</td>
+                        <td class="p-3 text-gray-500 text-xs">Persentase dari Harga Final</td>
+                    </tr>
+                    
+                    <tr class="bg-gray-200 font-bold border-t border-b border-gray-400">
+                        <td class="p-3 text-gray-800">TOTAL BIAYA NON-IKLAN</td>
+                        <td class="p-3 text-right calculated-cell bg-gray-300"></td>
+                        <td class="p-3 text-right calculated-cell bg-gray-300" id="totalBiayaNonIklan">Rp 0</td>
+                        <td class="p-3 text-gray-600 text-xs">Total Biaya Op.</td>
+                    </tr>
+                    
+                    <!-- ANALISIS ROAS & PROFIT -->
+                    <tr class="header-cell">
+                        <td colspan="4" class="p-3">3. ANALISIS ROAS & KEUNTUNGAN</td>
+                    </tr>
+
+                    <tr>
+                        <td class="p-3 font-semibold text-gray-700">Budget Iklan/ACOS (Target <span id="targetAcosPercent">9.43%</span>)</td>
+                        <td class="p-3 text-right calculated-cell bg-white text-gray-600"></td>
+                        <td class="p-3 text-right calculated-cell" id="acosTargetRp">Rp 0</td>
+                        <td class="p-3 text-gray-500 text-xs">Anggaran Iklan Ideal</td>
+                    </tr>
+
+                    <tr class="border-t border-b border-gray-200">
+                        <td class="p-3 font-extrabold text-blue-700">ROAS BEP / ROAS IMPAS</td>
+                        <td colspan="2" class="p-3 text-center">
+                            <div class="key-metric-badge roas-bep-style" id="roasBEPDisplay">0.00</div>
+                        </td>
+                        <td class="p-3 text-blue-700 text-xs font-semibold">ROAS minimal agar tidak rugi</td>
+                    </tr>
+                    <tr class="key-metric-cell">
+                        <td class="p-3 font-extrabold text-primary">TARGET ROAS IDEAL</td>
+                        <td colspan="2" class="p-3 text-center">
+                            <div class="key-metric-badge target-roas-style" id="targetRoasIdealDisplay">10.60</div>
+                        </td>
+                        <td class="p-3 text-primary text-xs font-semibold">Target Iklan (ACOS 9.43%)</td>
+                    </tr>
+
+                    <!-- HASIL KEUNTUNGAN AKHIR -->
+                    <tr class="profit-cell border-t-2 border-primary">
+                        <td class="p-3 font-extrabold">POTENSI KEUNTUNGAN BERSIH (Rp)</td>
+                        <td class="p-3 text-right font-extrabold" id="persentaseKeuntungan">0.00%</td>
+                        <td class="p-3 text-right font-extrabold" id="potensiKeuntungan">Rp 0</td>
+                        <td class="p-3 text-xs font-semibold">Profit per order (setelah semua biaya)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-8 p-4 bg-gray-50 rounded-lg border">
+            <h3 class="text-md font-bold mb-2 text-gray-700">CATATAN & RUMUS:</h3>
+            <ul class="list-disc list-inside text-gray-600 space-y-1 text-sm">
+                <li><strong class="text-gray-800">Total Biaya Non-Iklan:</strong> Total dari semua biaya operasional (Administrasi, Ongkir, Promo, Pemrosesan, Afiliasi) yang dihitung dari Harga Final.</li>
+                <li><strong class="text-gray-800">ROAS BEP (Impás):</strong> Dihitung dari <code class="font-mono text-xs">(Harga Final - HPP - Total Biaya Non-Iklan) / Harga Final</code>. Ini adalah ROAS minimal agar tidak rugi.</li>
+                <li><strong class="text-gray-800">Target ROAS Ideal:</strong> 1 dibagi dengan nilai Target ACOS yang telah ditetapkan (9.43%).</li>
+            </ul>
+        </div>
+
+        <!-- --- GEMINI AI ANALYSIS SECTION --- -->
+        <div id="geminiSection">
+            <h2 class="text-xl font-bold text-gray-700 mb-4">4. Analisis & Rekomendasi AI ✨</h2>
+            <p class="text-sm text-gray-600 mb-4">
+                Gunakan Gemini AI untuk menganalisis data profitabilitas Anda dan mendapatkan rekomendasi strategi yang dapat ditindaklanjuti.
+            </p>
+            <button id="geminiButton" class="w-full md:w-auto">
+                ✨ Dapatkan Analisis Strategis
+            </button>
+            <div id="geminiLoading">
+                <p class="font-semibold">Menganalisis data Anda...</p>
+                <p class="text-xs">Harap tunggu sebentar.</p>
+            </div>
+            <div id="geminiResponse" aria-live="polite">
+                <!-- Hasil analisis AI akan muncul di sini -->
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
